@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filmtextning med AI-transkribering</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .api-key-banner {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 15px;
+            margin: 20px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .api-key-banner.configured {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .api-key-input-group {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+        }
+
+        .api-key-input-group input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .api-key-input-group button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .api-key-input-group button:hover {
+            background: #5568d3;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .video-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            background: #eef0ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e0e4ff;
+            border-color: #764ba2;
+        }
+
+        #videoInput {
+            display: none;
+        }
+
+        .video-container {
+            position: relative;
+            background: black;
+            border-radius: 12px;
+            overflow: hidden;
+            display: none;
+        }
+
+        video {
+            width: 100%;
+            display: block;
+        }
+
+        .subtitle-overlay {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 24px;
+            font-weight: 600;
+            text-align: center;
+            max-width: 90%;
+            pointer-events: none;
+            display: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            display: none;
+        }
+
+        .controls button {
+            flex: 1;
+            min-width: 100px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+        }
+
+        .sidebar {
+            border-left: 2px solid #e2e8f0;
+            padding-left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .translation-section {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-add {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-add:hover {
+            background: #5568d3;
+        }
+
+        .btn-transcribe {
+            width: 100%;
+            padding: 15px;
+            background: #f56565;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-transcribe:hover {
+            background: #e53e3e;
+        }
+
+        .btn-transcribe:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+        }
+
+        .btn-translate {
+            width: 100%;
+            padding: 15px;
+            background: #9f7aea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-translate:hover {
+            background: #805ad5;
+        }
+
+        .btn-translate:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+        }
+
+        .subtitle-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+
+        .subtitle-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s;
+        }
+
+        .subtitle-item:hover {
+            border-color: #667eea;
+        }
+
+        .subtitle-item.active {
+            border-color: #48bb78;
+            background: #f0fff4;
+        }
+
+        .subtitle-time {
+            font-size: 12px;
+            color: #718096;
+            margin-bottom: 5px;
+        }
+
+        .subtitle-text {
+            font-size: 14px;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .subtitle-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .subtitle-actions button {
+            flex: 1;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .btn-delete {
+            background: #fc8181;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #f56565;
+        }
+
+        .btn-export {
+            width: 100%;
+            padding: 15px;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-export:hover {
+            background: #38a169;
+        }
+
+        .translation-info {
+            font-size: 13px;
+            color: #6b46c1;
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #9f7aea;
+            font-weight: 600;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e9d8fd;
+            border-top-color: #9f7aea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .current-time {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            color: #667eea;
+            padding: 10px;
+            background: #f7fafc;
+            border-radius: 8px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .language-select {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 968px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                border-left: none;
+                border-top: 2px solid #e2e8f0;
+                padding-left: 0;
+                padding-top: 20px;
+            }
+        }
+
+        .info-box {
+            background: #e6f7ff;
+            border: 2px solid #91d5ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px;
+            line-height: 1.6;
+        }
+
+        .info-box h3 {
+            color: #0050b3;
+            margin-bottom: 10px;
+        }
+
+        .info-box code {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+
+        .info-box ol, .info-box ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+
+        .info-box li {
+            margin: 5px 0;
+        }
+
+        .info-box a {
+            color: #0050b3;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .info-box a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Filmtextning med AI</h1>
+            <p>Automatisk transkribering och översättning med OpenAI Whisper</p>
+        </div>
+
+        <div class="api-key-banner" id="apiKeyBanner">
+            <div style="font-size: 24px;">🔑</div>
+            <div style="flex: 1;">
+                <strong>OpenAI API-nyckel krävs för transkribering</strong>
+                <div class="api-key-input-group" style="margin-top: 10px;">
+                    <input type="password" id="apiKeyInput" placeholder="sk-proj-...">
+                    <button onclick="saveApiKey()">Spara nyckel</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h3>📚 Så här får du en OpenAI API-nyckel:</h3>
+            <ol>
+                <li>Gå till <a href="https://platform.openai.com/signup" target="_blank">platform.openai.com</a> och skapa ett konto</li>
+                <li>Navigera till "API Keys" i menyn</li>
+                <li>Klicka på "Create new secret key"</li>
+                <li>Kopiera nyckeln (börjar med <code>sk-proj-...</code>) och klistra in ovan</li>
+                <li>Ladda ditt konto med krediter (ca $5 räcker långt)</li>
+            </ol>
+            <p style="margin-top: 15px;"><strong>💰 Kostnad:</strong> Whisper kostar ca $0.006 per minut ljud (10 minuters video ≈ $0.06)</p>
+            <p><strong>🔒 Säkerhet:</strong> Din API-nyckel sparas bara lokalt i din webbläsare</p>
+        </div>
+
+        <div class="content">
+            <div class="video-section">
+                <div class="upload-area" id="uploadArea">
+                    <h2>📁 Ladda upp video</h2>
+                    <p>Klicka här eller dra och släpp en videofil</p>
+                    <p style="font-size: 14px; color: #718096; margin-top: 10px;">Stödjer MP4, WebM, MOV</p>
+                    <input type="file" id="videoInput" accept="video/*">
+                </div>
+
+                <div class="video-container" id="videoContainer">
+                    <video id="videoPlayer" controls></video>
+                    <div class="subtitle-overlay" id="subtitleOverlay"></div>
+                </div>
+
+                <div class="controls" id="controls">
+                    <button class="btn-primary" id="playPauseBtn">▶ Spela</button>
+                    <button class="btn-primary" id="rewindBtn">⏪ -5s</button>
+                    <button class="btn-primary" id="forwardBtn">⏩ +5s</button>
+                </div>
+
+                <div class="current-time" id="currentTime" style="display: none;">
+                    Aktuell tid: 00:00:00
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="translation-section" style="background: #fff5f5; border-color: #feb2b2;">
+                    <h3 style="margin-bottom: 15px;">🎤 AI-transkribering (Whisper)</h3>
+                    
+                    <div class="form-group">
+                        <label>Videospråk:</label>
+                        <select id="transcribeLang">
+                            <option value="sv">Svenska</option>
+                            <option value="en">Engelska</option>
+                            <option value="es">Spanska</option>
+                            <option value="fr">Franska</option>
+                            <option value="de">Tyska</option>
+                            <option value="it">Italienska</option>
+                            <option value="pt">Portugisiska</option>
+                            <option value="nl">Holländska</option>
+                            <option value="ja">Japanska</option>
+                            <option value="zh">Kinesiska</option>
+                            <option value="ar">Arabiska</option>
+                            <option value="ko">Koreanska</option>
+                        </select>
+                    </div>
+
+                    <button class="btn-transcribe" id="transcribeBtn" disabled>
+                        🎧 Transkribera automatiskt
+                    </button>
+
+                    <div class="translation-info" style="background: white;">
+                        💡 OpenAI Whisper lyssnar på ljudet och skapar textremsor med tidsstämplar
+                    </div>
+
+                    <div class="loading" id="transcribeLoadingIndicator">
+                        <div class="spinner"></div>
+                        <p style="margin-top: 10px;" id="transcribeStatus">Extraherar ljud...</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="transcribeProgress"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="translation-section">
+                    <h3 style="margin-bottom: 15px;">🌐 AI-översättning</h3>
+                    
+                    <div class="language-select">
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; font-size: 13px; color: #2d3748;">Från:</label>
+                            <select id="sourceLang">
+                                <option value="sv">Svenska</option>
+                                <option value="en">Engelska</option>
+                                <option value="es">Spanska</option>
+                                <option value="fr">Franska</option>
+                                <option value="de">Tyska</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; font-size: 13px; color: #2d3748;">Till:</label>
+                            <select id="targetLang">
+                                <option value="en">Engelska</option>
+                                <option value="sv">Svenska</option>
+                                <option value="es">Spanska</option>
+                                <option value="fr">Franska</option>
+                                <option value="de">Tyska</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="btn-translate" id="translateBtn" disabled>
+                        🤖 Översätt alla textremsor
+                    </button>
+
+                    <div class="loading" id="loadingIndicator">
+                        <div class="spinner"></div>
+                        <p style="margin-top: 10px;">Översätter...</p>
+                    </div>
+                </div>
+
+                <div class="translation-section">
+                    <h3 style="margin-bottom: 15px;">➕ Lägg till text manuellt</h3>
+                    
+                    <div class="form-group">
+                        <label>Text:</label>
+                        <textarea id="subtitleText" rows="3" placeholder="Skriv textremsan här..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Starttid (sekunder):</label>
+                        <input type="number" id="startTime" placeholder="t.ex. 5" step="0.1" min="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Sluttid (sekunder):</label>
+                        <input type="number" id="endTime" placeholder="t.ex. 8" step="0.1" min="0">
+                    </div>
+
+                    <button class="btn-add" id="addSubtitleBtn">Lägg till text</button>
+                </div>
+
+                <div>
+                    <h3 style="margin-bottom: 10px;">📝 Textremsor</h3>
+                    <div class="subtitle-list" id="subtitleList">
+                        <p style="text-align: center; color: #718096; padding: 20px;">Inga textremsor ännu</p>
+                    </div>
+                </div>
+
+                <button class="btn-export" id="exportBtn" style="display: none;">
+                    💾 Exportera som SRT
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Elements
+        const uploadArea = document.getElementById('uploadArea');
+        const videoInput = document.getElementById('videoInput');
+        const videoContainer = document.getElementById('videoContainer');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const subtitleOverlay = document.getElementById('subtitleOverlay');
+        const controls = document.getElementById('controls');
+        const currentTimeDisplay = document.getElementById('currentTime');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const rewindBtn = document.getElementById('rewindBtn');
+        const forwardBtn = document.getElementById('forwardBtn');
+        const subtitleText = document.getElementById('subtitleText');
+        const startTime = document.getElementById('startTime');
+        const endTime = document.getElementById('endTime');
+        const addSubtitleBtn = document.getElementById('addSubtitleBtn');
+        const subtitleList = document.getElementById('subtitleList');
+        const exportBtn = document.getElementById('exportBtn');
+        const translateBtn = document.getElementById('translateBtn');
+        const sourceLang = document.getElementById('sourceLang');
+        const targetLang = document.getElementById('targetLang');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const transcribeBtn = document.getElementById('transcribeBtn');
+        const transcribeLang = document.getElementById('transcribeLang');
+        const transcribeLoadingIndicator = document.getElementById('transcribeLoadingIndicator');
+        const transcribeStatus = document.getElementById('transcribeStatus');
+        const transcribeProgress = document.getElementById('transcribeProgress');
+        const apiKeyBanner = document.getElementById('apiKeyBanner');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+
+        let subtitles = [];
+        let videoFile;
+        let apiKey = localStorage.getItem('openai_api_key') || '';
+
+        // Check if API key exists
+        if (apiKey) {
+            apiKeyInput.value = '••••••••••••••••';
+            apiKeyBanner.classList.add('configured');
+            apiKeyBanner.querySelector('strong').textContent = '✅ API-nyckel konfigurerad';
+        }
+
+        // Save API key
+        window.saveApiKey = function() {
+            const key = apiKeyInput.value.trim();
+            if (key && key.startsWith('sk-')) {
+                localStorage.setItem('openai_api_key', key);
+                apiKey = key;
+                apiKeyInput.value = '••••••••••••••••';
+                apiKeyBanner.classList.add('configured');
+                apiKeyBanner.querySelector('strong').textContent = '✅ API-nyckel konfigurerad';
+                alert('✅ API-nyckel sparad!');
+            } else {
+                alert('❌ Ogiltig API-nyckel. Den ska börja med "sk-"');
+            }
+        };
+
+        // Upload handling
+        uploadArea.addEventListener('click', () => videoInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('video/')) {
+                loadVideo(file);
+            }
+        });
+
+        videoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                loadVideo(file);
+            }
+        });
+
+        function loadVideo(file) {
+            const url = URL.createObjectURL(file);
+            videoPlayer.src = url;
+            videoFile = file;
+            uploadArea.style.display = 'none';
+            videoContainer.style.display = 'block';
+            controls.style.display = 'flex';
+            currentTimeDisplay.style.display = 'block';
+            exportBtn.style.display = 'block';
+            transcribeBtn.disabled = !apiKey;
+        }
+
+        // Video controls
+        playPauseBtn.addEventListener('click', () => {
+            if (videoPlayer.paused) {
+                videoPlayer.play();
+                playPauseBtn.textContent = '⏸ Pausa';
+            } else {
+                videoPlayer.pause();
+                playPauseBtn.textContent = '▶ Spela';
+            }
+        });
+
+        rewindBtn.addEventListener('click', () => {
+            videoPlayer.currentTime = Math.max(0, videoPlayer.currentTime - 5);
+        });
+
+        forwardBtn.addEventListener('click', () => {
+            videoPlayer.currentTime = Math.min(videoPlayer.duration, videoPlayer.currentTime + 5);
+        });
+
+        // Time update
+        videoPlayer.addEventListener('timeupdate', () => {
+            const currentTime = videoPlayer.currentTime;
+            currentTimeDisplay.textContent = `Aktuell tid: ${formatTime(currentTime)}`;
+            
+            let activeSubtitle = null;
+            subtitles.forEach((sub, index) => {
+                const item = document.querySelector(`[data-index="${index}"]`);
+                if (currentTime >= sub.start && currentTime <= sub.end) {
+                    activeSubtitle = sub;
+                    if (item) item.classList.add('active');
+                } else {
+                    if (item) item.classList.remove('active');
+                }
+            });
+
+            if (activeSubtitle) {
+                subtitleOverlay.textContent = activeSubtitle.text;
+                subtitleOverlay.style.display = 'block';
+            } else {
+                subtitleOverlay.style.display = 'none';
+            }
+        });
+
+        // Add subtitle manually
+        addSubtitleBtn.addEventListener('click', () => {
+            const text = subtitleText.value.trim();
+            const start = parseFloat(startTime.value);
+            const end = parseFloat(endTime.value);
+
+            if (!text || isNaN(start) || isNaN(end)) {
+                alert('Fyll i alla fält korrekt!');
+                return;
+            }
+
+            if (start >= end) {
+                alert('Starttid måste vara mindre än sluttid!');
+                return;
+            }
+
+            subtitles.push({ text, start, end });
+            subtitles.sort((a, b) => a.start - b.start);
+
+            subtitleText.value = '';
+            startTime.value = '';
+            endTime.value = '';
+
+            renderSubtitles();
+        });
+
+        function renderSubtitles() {
+            if (subtitles.length === 0) {
+                subtitleList.innerHTML = '<p style="text-align: center; color: #718096; padding: 20px;">Inga textremsor ännu</p>';
+                translateBtn.disabled = true;
+                return;
+            }
+
+            translateBtn.disabled = false;
+
+            subtitleList.innerHTML = subtitles.map((sub, index) => `
+                <div class="subtitle-item" data-index="${index}">
+                    <div class="subtitle-time">${formatTime(sub.start)} → ${formatTime(sub.end)}</div>
+                    <div class="subtitle-text">${sub.text}</div>
+                    <div class="subtitle-actions">
+                        <button class="btn-delete" onclick="deleteSubtitle(${index})">🗑 Ta bort</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.deleteSubtitle = function(index) {
+            subtitles.splice(index, 1);
+            renderSubtitles();
+        };
+
+        function formatTime(seconds) {
+            const hrs = Math.floor(seconds / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            const secs = Math.floor(seconds % 60);
+            const ms = Math.floor((seconds % 1) * 1000);
+            return `${pad(hrs)}:${pad(mins)}:${pad(secs)},${pad(ms, 3)}`;
+        }
+
+        function pad(num, size = 2) {
+            return String(num).padStart(size, '0');
+        }
+
+        // Export to SRT
+        exportBtn.addEventListener('click', () => {
+            if (subtitles.length === 0) {
+                alert('Inga textremsor att exportera!');
+                return;
+            }
+
+            let srtContent = '';
+            subtitles.forEach((sub, index) => {
+                srtContent += `${index + 1}\n`;
+                srtContent += `${formatTime(sub.start)} --> ${formatTime(sub.end)}\n`;
+                srtContent += `${sub.text}\n\n`;
+            });
+
+            const blob = new Blob([srtContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'textremsor.srt';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // AI Translation
+        translateBtn.addEventListener('click', async () => {
+            if (subtitles.length === 0) {
+                alert('Inga textremsor att översätta!');
+                return;
+            }
+
+            const source = sourceLang.value;
+            const target = targetLang.value;
+
+            if (source === target) {
+                alert('Välj olika språk för översättning!');
+                return;
+            }
+
+            const languageNames = {
+                'sv': 'Swedish', 'en': 'English', 'es': 'Spanish',
+                'fr': 'French', 'de': 'German'
+            };
+
+            const confirmed = confirm(`Vill du översätta alla ${subtitles.length} textremsor från ${languageNames[source]} till ${languageNames[target]}?`);
+            if (!confirmed) return;
+
+            translateBtn.disabled = true;
+            loadingIndicator.classList.add('active');
+
+            try {
+                const textsToTranslate = subtitles.map(sub => sub.text).join('\n###\n');
+
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 4000,
+                        messages: [{
+                            role: 'user',
+                            content: `Translate the following subtitle texts from ${languageNames[source]} to ${languageNames[target]}. Keep the same number of lines and maintain the natural flow for subtitles. The texts are separated by ###. Return ONLY the translated texts separated by ### with no additional commentary or explanation.\n\n${textsToTranslate}`
+                        }]
+                    })
+                });
+
+                if (!response.ok) throw new Error('Translation failed');
+
+                const data = await response.json();
+                const translatedText = data.content[0].text;
+                const translatedSubtitles = translatedText.split('###').map(t => t.trim());
+
+                if (translatedSubtitles.length === subtitles.length) {
+                    subtitles = subtitles.map((sub, index) => ({
+                        ...sub,
+                        text: translatedSubtitles[index]
+                    }));
+                    renderSubtitles();
+                    alert('✅ Översättning klar!');
+                } else {
+                    throw new Error('Translation mismatch');
+                }
+
+            } catch (error) {
+                console.error('Translation error:', error);
+                alert('❌ Något gick fel med översättningen. Försök igen!');
+            } finally {
+                loadingIndicator.classList.remove('active');
+                translateBtn.disabled = false;
+            }
+        });
+
+        // AI Transcription with OpenAI Whisper
+        transcribeBtn.addEventListener('click', async () => {
+            if (!apiKey) {
+                alert('❌ Du måste ange en OpenAI API-nyckel först!');
+                return;
+            }
+
+            if (!videoFile) {
+                alert('❌ Ingen video uppladdad!');
+                return;
+            }
+
+            const language = transcribeLang.value;
+            const confirmed = confirm(`AI kommer att transkribera videon automatiskt. Detta kostar ca $0.006 per minut ljud. Fortsätt?`);
+            if (!confirmed) return;
+
+            transcribeBtn.disabled = true;
+            transcribeLoadingIndicator.classList.add('active');
+            transcribeProgress.style.width = '0%';
+
+            try {
+                // Step 1: Extract audio from video
+                transcribeStatus.textContent = 'Extraherar ljud från video...';
+                transcribeProgress.style.width = '20%';
+                
+                const audioBlob = await extractAudioFromVideo(videoFile);
+                
+                // Step 2: Transcribe with Whisper
+                transcribeStatus.textContent = 'Skickar till OpenAI Whisper...';
+                transcribeProgress.style.width = '40%';
+
+                const formData = new FormData();
+                formData.append('file', audioBlob, 'audio.mp3');
+                formData.append('model', 'whisper-1');
+                formData.append('language', language);
+                formData.append('response_format', 'verbose_json');
+                formData.append('timestamp_granularities[]', 'segment');
+
+                const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: formData
+                });
+
+                transcribeProgress.style.width = '80%';
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'Transcription failed');
+                }
+
+                const data = await response.json();
+                transcribeStatus.textContent = 'Skapar textremsor...';
+                transcribeProgress.style.width = '90%';
+
+                // Step 3: Convert segments to subtitles
+                if (data.segments && data.segments.length > 0) {
+                    data.segments.forEach(segment => {
+                        subtitles.push({
+                            text: segment.text.trim(),
+                            start: segment.start,
+                            end: segment.end
+                        });
+                    });
+
+                    subtitles.sort((a, b) => a.start - b.start);
+                    renderSubtitles();
+
+                    transcribeProgress.style.width = '100%';
+                    alert(`✅ Transkribering klar! ${data.segments.length} textremsor skapades.`);
+                } else {
+                    alert('⚠️ Ingen text hittades i videon.');
+                }
+
+            } catch (error) {
+                console.error('Transcription error:', error);
+                alert(`❌ Transkribering misslyckades: ${error.message}\n\nKontrollera att din API-nyckel är giltig och att du har krediter.`);
+            } finally {
+                transcribeLoadingIndicator.classList.remove('active');
+                transcribeBtn.disabled = false;
+                transcribeProgress.style.width = '0%';
+            }
+        });
+
+        // Extract audio from video using Web Audio API
+        async function extractAudioFromVideo(videoFile) {
+            return new Promise((resolve, reject) => {
+                const video = document.createElement('video');
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                video.src = URL.createObjectURL(videoFile);
+                video.load();
+
+                video.addEventListener('loadedmetadata', async () => {
+                    try {
+                        // Create MediaElementSource
+                        const source = audioContext.createMediaElementSource(video);
+                        const destination = audioContext.createMediaStreamDestination();
+                        source.connect(destination);
+
+                        // Record audio
+                        const mediaRecorder = new MediaRecorder(destination.stream);
+                        const chunks = [];
+
+                        mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+                        mediaRecorder.onstop = () => {
+                            const audioBlob = new Blob(chunks, { type: 'audio/webm' });
+                            resolve(audioBlob);
+                        };
+
+                        mediaRecorder.start();
+                        video.play();
+
+                        video.onended = () => {
+                            mediaRecorder.stop();
+                            source.disconnect();
+                        };
+
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
+
+                video.onerror = () => reject(new Error('Failed to load video'));
+            });
+        }
+    </script>
+</body>
+</html>
